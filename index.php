@@ -10,7 +10,7 @@ $loggedIn = isset($_SESSION['user_id']);
 $userName = $_SESSION['name'] ?? '';
 $isAdmin = false;
 
-// Check whether logged-in user is admin
+// Check admin role
 if ($loggedIn) {
     $roleStmt = $pdo->prepare(
         "SELECT Role FROM FilmUser WHERE UserID = ?"
@@ -21,6 +21,15 @@ if ($loggedIn) {
     $isAdmin = $userRole && $userRole['Role'] === 'admin';
 }
 
+// Movie poster images
+$posterImages = [
+    'Mahajatra' => 'https://www.shatkonarts.com/_next/image?q=75&url=%2Fimages%2Ffilms%2Fmahajatraposter.jpeg&w=3840',
+    'Jaari' => 'https://m.media-amazon.com/images/M/MV5BMzI2NjZiNGMtNmY5MC00Y2JlLWFmY2QtNDU2NmM4OGNlYmFhXkEyXkFqcGc%40._V1_FMjpg_UX1000_.jpg',
+    'Kabaddi 4' => 'https://www.thefilmnepal.com/uploads/medias/Kabaddi-4-The-Final-Match-nepali-movie.jpg',
+    'Pashupati Prasad' => 'https://www.thefilmnepal.com/uploads/medias/pashupatiprasad.webp'
+];
+
+// Get latest movies
 $sql = "SELECT Movie.MovieID, Movie.MovieName,
                Movie.ReleaseYear, Movie.Description,
                Movie.Rating, Genre.GenreName
@@ -35,66 +44,14 @@ $movies = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Nepal Film Review</title>
 
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f4f4f4;
-            margin: 0;
-            color: #222;
-        }
-
-        header {
-            background: #222;
-            color: white;
-            padding: 25px;
-            text-align: center;
-        }
-
-        nav {
-            background: #333;
-            padding: 15px;
-            text-align: center;
-        }
-
-        nav a {
-            color: white;
-            margin: 10px;
-            text-decoration: none;
-        }
-
-        main {
-            max-width: 1100px;
-            margin: 25px auto;
-            padding: 20px;
-            background: white;
-        }
-
-        .movies {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 20px;
-        }
-
-        .movie {
-            background: #f2f2f2;
-            padding: 20px;
-            border-radius: 8px;
-        }
-
-        .movie a {
-            display: inline-block;
-            background: #222;
-            color: white;
-            padding: 10px 15px;
-            text-decoration: none;
-            border-radius: 5px;
-        }
-    </style>
+    <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
@@ -114,71 +71,137 @@ $movies = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <?php endif; ?>
 
     <?php if ($loggedIn): ?>
-        <span style="color:white;">
-            Welcome, <?= htmlspecialchars($userName, ENT_QUOTES, 'UTF-8') ?>
+
+        <span class="welcome-user">
+            Welcome,
+            <?= htmlspecialchars($userName, ENT_QUOTES, 'UTF-8') ?>
         </span>
+
         <a href="logout.php">Logout</a>
+
     <?php else: ?>
+
         <a href="login.php">Login</a>
         <a href="register.php">Register</a>
+
     <?php endif; ?>
 </nav>
 
 <main>
-    <h2>Welcome to Nepal Film Review</h2>
-    <p>Explore Nepali films, read reviews and share your opinions.</p>
 
-    <h2>Popular Nepali Movies</h2>
+    <section class="intro">
+        <h2>Welcome to Nepal Film Review</h2>
 
-    <div class="movies">
+        <p>
+            Explore Nepali films, read reviews and share your opinions.
+        </p>
+    </section>
 
-        <?php if (count($movies) > 0): ?>
+    <section>
 
-            <?php foreach ($movies as $movie): ?>
-                <div class="movie">
+        <h2>Popular Nepali Movies</h2>
 
-                    <h3>
-                        <?= htmlspecialchars($movie['MovieName'], ENT_QUOTES, 'UTF-8') ?>
-                    </h3>
+        <div class="movies">
 
-                    <p>
-                        <strong>Year:</strong>
-                        <?= htmlspecialchars((string)$movie['ReleaseYear']) ?>
-                    </p>
+            <?php if (count($movies) > 0): ?>
 
-                    <p>
-                        <strong>Genre:</strong>
-                        <?= htmlspecialchars($movie['GenreName'] ?? 'Unknown', ENT_QUOTES, 'UTF-8') ?>
-                    </p>
+                <?php foreach ($movies as $movie): ?>
 
-                    <p>
-                        <strong>Rating:</strong>
-                        <?= htmlspecialchars((string)$movie['Rating']) ?>
-                    </p>
+                    <div class="movie">
 
-                    <p>
-                        <?= htmlspecialchars($movie['Description'] ?? '', ENT_QUOTES, 'UTF-8') ?>
-                    </p>
+                        <?php
+                        $poster = $posterImages[$movie['MovieName']] ?? '';
+                        ?>
 
-                    <a href="movie.php?id=<?= (int)$movie['MovieID'] ?>">
-                        View Details
-                    </a>
+                        <?php if ($poster !== ''): ?>
 
-                </div>
-            <?php endforeach; ?>
+                            <img
+                                src="<?= htmlspecialchars($poster, ENT_QUOTES, 'UTF-8') ?>"
+                                alt="<?= htmlspecialchars($movie['MovieName'], ENT_QUOTES, 'UTF-8') ?> poster"
+                                class="movie-poster"
+                                loading="lazy"
+                            >
 
-        <?php else: ?>
+                        <?php else: ?>
 
-            <p>No movies available.</p>
+                            <div class="poster-placeholder">
+                                <span>🎬</span>
+                                <p>Movie Poster</p>
+                            </div>
 
-        <?php endif; ?>
+                        <?php endif; ?>
 
+                        <h3>
+                            <?= htmlspecialchars(
+                                $movie['MovieName'],
+                                ENT_QUOTES,
+                                'UTF-8'
+                            ) ?>
+                        </h3>
+
+                        <p>
+                            <strong>Year:</strong>
+                            <?= htmlspecialchars(
+                                (string)$movie['ReleaseYear']
+                            ) ?>
+                        </p>
+
+                        <p>
+                            <strong>Genre:</strong>
+                            <?= htmlspecialchars(
+                                $movie['GenreName'] ?? 'Unknown',
+                                ENT_QUOTES,
+                                'UTF-8'
+                            ) ?>
+                        </p>
+
+                        <p>
+                            <strong>Rating:</strong>
+                            ⭐ <?= htmlspecialchars(
+                                (string)$movie['Rating']
+                            ) ?>/10
+                        </p>
+
+                        <p>
+                            <?= htmlspecialchars(
+                                $movie['Description'] ?? '',
+                                ENT_QUOTES,
+                                'UTF-8'
+                            ) ?>
+                        </p>
+
+                        <a
+                            href="movie.php?id=<?= (int)$movie['MovieID'] ?>"
+                            class="btn"
+                        >
+                            View Details
+                        </a>
+
+                    </div>
+
+                <?php endforeach; ?>
+
+            <?php else: ?>
+
+                <p>No movies available.</p>
+
+            <?php endif; ?>
+
+        </div>
+
+    </section>
+
+    <div class="view-all">
+        <a href="movies.php" class="btn">
+            View All Movies
+        </a>
     </div>
 
-    <p>
-        <a href="movies.php">View All Movies</a>
-    </p>
 </main>
+
+<footer>
+    <p>&copy; 2027 Nepal Film Review. All Rights Reserved.</p>
+</footer>
 
 </body>
 </html>
